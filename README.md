@@ -33,14 +33,22 @@
 
 ## 安装
 
-前置：Python 3.10+（开发机实测 3.13.15），Windows / macOS / Linux 均可，无 GPU 要求。
+前置：Python 3.10+（开发机实测 3.13.15），Windows / macOS / Linux 均可，**无需 GPU**。
 
 ```bash
 python -m venv .venv
 .venv\Scripts\activate          # Windows；macOS/Linux: source .venv/bin/activate
+
+# ① 先装 CPU 版 torch —— 这一步不能省
+#   直接 pip install torch 会拉 CUDA 版（2GB+），本项目纯 CPU 推理，装了用不上还拖慢安装
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+
+# ② 再装其余依赖
 pip install -r requirements.txt
 pip install -e .
 ```
+
+> 顺序很重要：先装 CPU 版 torch 后，`sentence-transformers` 会认这个已装好的版本，不再自己拉默认版。
 
 ### 环境变量
 
