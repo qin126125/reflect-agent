@@ -1,0 +1,20 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "reflect-agent"
+version = "0.1.0"
+description = "可溯源的个人复盘与行动跟进 Agent"
+requires-python = ">=3.10"
+dependencies = [
+    "openai>=1.60",
+    "numpy>=1.26",
+    "sentence-transformers>=3.0",
+]
+
+[project.scripts]
+reflect-agent = "reflect_agent.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]

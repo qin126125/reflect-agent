@@ -1,0 +1,22 @@
+.venv/
+__pycache__/
+*.pyc
+*.egg-info/
+build/
+dist/
+
+# 环境与密钥
+.env
+.env.*
+!.env.example
+
+# 模型缓存（96MB，不入库；首次运行自动下载）
+.models/
+
+# 运行产物：轨迹保留但默认不提交，需要展示时手动 git add -f
+runs/*.jsonl
+!runs/.gitkeep
+
+# IDE
+.idea/
+.vscode/
