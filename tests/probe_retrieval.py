@@ -127,10 +127,12 @@ def run_judge() -> int:
                 print(f"    - {p}")
             print(f"    判据输出：usable={r.usable} reason={r.reason!r}")
             print(f"    命中来源：{[h.chunk.chunk_id for h in r.hits]}")
+            print(f"    evidence：{[h.chunk.chunk_id for h in r.evidence]}")
         else:
             passed += 1
             print(f"\n[PASS] {c.cid}  {c.query}")
             print(f"    usable={r.usable}  reason={r.reason}")
+            print(f"    evidence：{[h.chunk.chunk_id for h in r.evidence]}")
 
     print("\n" + "-" * 78)
     total = len(CASES)
