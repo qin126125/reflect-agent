@@ -85,8 +85,14 @@ def cmd_actions(args) -> int:
 
 # ---------------------------------------------------------------- eval
 def cmd_eval(args) -> int:
-    """固定案例评测（12-11 交付）。"""
-    return _todo(f"20 条固定案例评测（{args.category or '全部'}）", "2026-12-11")
+    """固定案例评测：A 类 12-07 起可用，B/C/D 按日扩展，12-11 合并成 20 条总表。"""
+    from .eval.runner import run
+
+    try:
+        return run(category=args.category or "A", repeat=args.repeat)
+    except (FileNotFoundError, ValueError) as e:
+        print(f"错误：{e}", file=sys.stderr)
+        return 2
 
 
 # ---------------------------------------------------------------- main

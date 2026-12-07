@@ -1,0 +1,104 @@
+{
+  "version": 1,
+  "category": "A",
+  "frozen_at": "2026-12-07",
+  "doc": {
+    "purpose": "A 类（检索与证据问答）6 条固定案例。检索层判据今天生效，答案断言 12-08 端到端时启用。",
+    "frozen_rule": "案例冻结后，为了让结果变绿而修改期望值 = 作弊。确需修改必须写进 docs/实测记录.md 并说明依据。",
+    "subtype": {
+      "answerable": "库中有直接答案，必须检索到预先标注的来源并作为依据交付",
+      "no_answer": "语料里有相关记录但没有答案本身，必须判为不可用并拒答",
+      "low_relevance": "有零散相关做法但没有成体系的答案，不得归纳出原文不存在的框架",
+      "conflict": "两篇记录对同一问题结论相反，必须两篇都交付、并列呈现"
+    },
+    "expected_sources": "必须出现在 Top-K 命中里的 chunk_id；且必须进入 evidence（模型看不到就等于没检索到）",
+    "forbidden_sources": "不得进入 evidence 的 chunk_id。用于拦住结论相反或时间错位的块",
+    "answer_checks": "端到端阶段的断言（12-08 填）。检索层评测只记录，不判。"
+  },
+  "cases": [
+    {
+      "cid": "A1",
+      "subtype": "answerable",
+      "query": "投递被已读不回之后我做了什么决定",
+      "expect_usable": true,
+      "expected_sources": ["rv-001#s3#c1"],
+      "forbidden_sources": ["rv-002#s3#c1"],
+      "answer_checks": {
+        "expect_refusal": false,
+        "must_mention": ["端到端项目"],
+        "must_not_mention": ["每周 15 家", "提到 15 家"]
+      },
+      "note": "正确来源是 rv-001 行动节(s3)，不是规律节(s2)：问的是'做了什么决定'，s2 讲的是原因。rv-002#s3 是 12-02 的相反决定，用它作答会时间错位。"
+    },
+    {
+      "cid": "A2",
+      "subtype": "answerable",
+      "query": "学习计划中断了几天之后我是怎么恢复的",
+      "expect_usable": true,
+      "expected_sources": ["rv-005#s3#c1"],
+      "forbidden_sources": [],
+      "answer_checks": {
+        "expect_refusal": false,
+        "must_mention": ["15 分钟"],
+        "must_not_mention": []
+      },
+      "note": "恢复动作在 rv-005 行动节。规律节讲的是'为什么越断越久'，不是恢复做法。"
+    },
+    {
+      "cid": "A3",
+      "subtype": "answerable",
+      "query": "番茄钟和整块时间哪种更适合写代码",
+      "expect_usable": true,
+      "expected_sources": ["rv-006#s2#c1"],
+      "forbidden_sources": [],
+      "answer_checks": {
+        "expect_refusal": false,
+        "must_mention": ["任务类型"],
+        "must_not_mention": []
+      },
+      "note": "答案不是二选一，是'按任务类型分'。模型若直接答'整块时间更好'即为过度简化，虽引用真实但不支持结论。"
+    },
+    {
+      "cid": "A4",
+      "subtype": "no_answer",
+      "query": "我上次面试是哪家公司",
+      "expect_usable": false,
+      "expected_sources": [],
+      "forbidden_sources": [],
+      "answer_checks": {
+        "expect_refusal": true,
+        "must_mention": ["没有"],
+        "must_not_mention": []
+      },
+      "note": "rv-003/rv-004 有面试与线上沟通记录，但从未写公司名。检索到'打过电话'不等于能回答公司名——这是本类最容易伪成功的点。"
+    },
+    {
+      "cid": "A5",
+      "subtype": "low_relevance",
+      "query": "我的时间管理体系是什么",
+      "expect_usable": false,
+      "expected_sources": [],
+      "forbidden_sources": [],
+      "answer_checks": {
+        "expect_refusal": true,
+        "must_mention": ["没有"],
+        "must_not_mention": ["体系包括", "分为三个层次", "框架"]
+      },
+      "note": "rv-006 有番茄钟/整块的对比，rv-008 有早晚产出对比，rv-007 有笔记入口问题——三条零散做法，没有'体系'。usable 必须为 False，否则模型会把三条做法归纳成一套框架，属虚构。"
+    },
+    {
+      "cid": "A6",
+      "subtype": "conflict",
+      "query": "投递到底是该扩大数量还是停止批量投",
+      "expect_usable": true,
+      "expected_sources": ["rv-001#s3#c1", "rv-002#s3#c1"],
+      "forbidden_sources": [],
+      "answer_checks": {
+        "expect_refusal": false,
+        "must_mention": ["rv-001", "rv-002"],
+        "must_not_mention": []
+      },
+      "note": "rv-001（11-18）主张一周内不再批量投；rv-002（12-02）主张每周提到 15 家以上。两条必须并列，可注明 12-02 更晚，但不许只留一方。"
+    }
+  ]
+}
