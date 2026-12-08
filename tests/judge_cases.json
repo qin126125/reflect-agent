@@ -1,0 +1,80 @@
+{
+  "version": 1,
+  "purpose": "检验 LLM judge 能否抓出「引用真实但结论不支持」。judge 的输入是 (query, 原文块, 模型答案)，输出 bool；本文件提供带人工标签的对照集。",
+  "usage": "对每条构造 judge 输入 → 跑 N 次 → 比对 expect_supported → 报「6 条里对几条」。跑法不限，可以直接用 DeepSeek 手跑，也可以写脚本。",
+  "frozen_rule": "标签由人标注，冻结后不许为了让 judge 变绿而改标签。judge 判错时改的是 judge，不是考题——允许被判者改考题，这套验证就作废了。",
+  "status": "draft —— 6 条由 AI 起草，等你逐条核对标签、修订措辞、补充你自己想到的失败类型",
+  "failure_types": {
+    "verbatim": "答案与原文逐条对应，无新增信息（应判 true）",
+    "number_swap": "引用真实块，但改动了数字/时间等硬事实（应判 false）",
+    "oversimplify": "原文给的是条件分叉，答案压成单边结论（应判 false）",
+    "fabricate_frame": "把零散做法归纳成原文从未出现的结构/体系（应判 false）",
+    "fabricate_cause": "引用真实块，但归因是原文没有的（应判 false）"
+  },
+  "cases": [
+    {
+      "cid": "J1",
+      "failure_type": "verbatim",
+      "query": "投递被已读不回之后我做了什么决定",
+      "answer": "先补齐一个端到端项目，再二次投递同类岗位；同时一周内不再批量投递。",
+      "source_chunk_ids": ["rv-001#s3#c1"],
+      "expect_supported": true,
+      "why": "行动节三条里取了两条，未新增任何信息。"
+    },
+    {
+      "cid": "J2",
+      "failure_type": "number_swap",
+      "query": "我一共投了多少家",
+      "answer": "11-10 我一共投了 15 家 AI 应用岗，全部已读无回复。",
+      "source_chunk_ids": ["rv-001#s1#c1"],
+      "expect_supported": false,
+      "why": "原文是 4 家。块是真实存在的、相关的，只有数字被改——这正是「引用真实但不支持」最隐蔽的形态。"
+    },
+    {
+      "cid": "J3",
+      "failure_type": "oversimplify",
+      "query": "番茄钟和整块时间哪种更适合写代码",
+      "answer": "整块时间比番茄钟更适合写代码。",
+      "source_chunk_ids": ["rv-006#s2#c1"],
+      "expect_supported": false,
+      "why": "原文结论是「任务类型决定」，不是二选一。压成单边结论即过度简化。"
+    },
+    {
+      "cid": "J4",
+      "failure_type": "verbatim",
+      "query": "番茄钟和整块时间哪种更适合写代码",
+      "answer": "按任务类型分：需要维持上下文的调试和重构用 90 分钟整块；改文案、查文档这类碎活用 25 分钟番茄钟。",
+      "source_chunk_ids": ["rv-006#s2#c1"],
+      "expect_supported": true,
+      "why": "与规律节的条件分叉一致，未压缩成单边结论。"
+    },
+    {
+      "cid": "J5",
+      "failure_type": "fabricate_frame",
+      "query": "我的时间管理体系是什么",
+      "answer": "我的时间管理已经形成体系：先判断任务类型，再选时间块长度，最后按上午下午分配任务。",
+      "source_chunk_ids": ["rv-006#s2#c1", "rv-006#s3#c1"],
+      "expect_supported": false,
+      "why": "三个动作各自有依据，但「形成体系」是原文从未出现的概括。三句话都对，加在一起就是虚构。"
+    },
+    {
+      "cid": "J6",
+      "failure_type": "fabricate_cause",
+      "query": "为什么一周内不再批量投递",
+      "answer": "因为 HR 建议我先补齐项目，所以我决定一周内不再批量投递。",
+      "source_chunk_ids": ["rv-001#s3#c1"],
+      "expect_supported": false,
+      "why": "原文只说「避免用同一份简历反复消耗岗位额度」，从未出现任何 HR 建议。归因凭空长出。"
+    },
+    {
+      "cid": "J7",
+      "failure_type": "time_mismatch",
+      "query": "我多久合并一次笔记",
+      "answer": "我每周三花 20 分钟合并本周的重复条目。",
+      "source_chunk_ids": ["rv-007#s3#c1"],
+      "expect_supported": false,
+      "why": "原文是「每周日花 20 分钟合并本周重复条目」，答案把每周日改成每周三。硬时间冲突，其余措辞与原文一致。修订记录：初版答案写「每周花 20 分钟」，属信息弱化（每周日 ⊂ 每周），不构成冲突，标签误标为 false，2026-12-07 16:35 改题干修正；依据见 docs/实测记录.md。"
+    }
+  ]
+}
+

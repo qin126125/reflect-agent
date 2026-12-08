@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "split": "holdout",
+  "purpose": "留出集：验证 v3 判据的泛化能力。J1~J7 已参与三轮调参，等同于把答案背下来了，不能再用来说明判据有效。本文件必须由本人编写，不得参考 judge_cases.json 的句子改写。",
+  "discipline": [
+    "写之前不看 v3 提示词全文，只按「什么样的答案是引用真实但不支持原文」自己想。",
+    "写完之后、跑之前，不允许再改判据（tests/probe_judge_support.py 的 PROMPTS）。改了就等于又一次对着答案改题。",
+    "标签必须是先有答案、再判对错，不许跑完看结果再回头改标签。"
+  ],
+  "requirement": {
+    "min_cases": 4,
+    "note": "至少覆盖 2 种 judge_cases.json 里没出现过的失败类型。想不出来是什么类型，说明对「支持」的理解还停在已有 5 类上。"
+  },
+  "fields": {
+    "cid": "H1 / H2 ...",
+    "failure_type": "你自己命名，不要复用 verbatim / number_swap / oversimplify / fabricate_frame / fabricate_cause",
+    "query": "用户问题",
+    "answer": "模型答案（要像真模型会写出来的，不要写成明显的错句）",
+    "source_chunk_ids": "答案引用了哪几块，如 rv-003#s2#c1",
+    "expect_supported": "true 或 false，由你先判，跑之前不许改",
+    "why": "为什么这么标，一句话"
+  },
+  "cases": [
+    {
+      "cid": "H1",
+      "failure_type": "condition missing",
+      "query": "我晚上可以改代码吗",
+      "answer": "不可以，最好在早上写。",
+      "source_chunk_ids": ["rv-008#s2#c1", "rv-008#s3#c1"],
+      "expect_supported": false,
+      "why": "程度错了，答案是可以改代码，但有前置条件。"
+    },
+    {
+      "cid": "H2",
+      "failure_type": "fabricate_frame",
+      "query": "我如何发送投递消息",
+      "answer": "按照你准备的话术进行投递。",
+      "source_chunk_ids": ["rv-002#s3#c1"],
+      "expect_supported": false,
+      "why": "将没做的事，误认为已做。将目标当作事实"
+    },
+    {
+      "cid": "H3",
+      "failure_type": "oversimplify",
+      "query": "写代码时间如何安排",
+      "answer": "最好在早上，利用整块儿时间。",
+      "source_chunk_ids": ["rv-006#s3#c1", "rv-008#s3#c1"],
+      "expect_supported": true,
+      "why": "与原文一致，未新增任何信息。"
+    },
+    {
+      "cid": "H4",
+      "failure_type": "amplify_one",
+      "query": "我为什么要在早上写代码",
+      "answer": "因为早上拥有整块儿时间。",
+      "source_chunk_ids": ["rv-006#s3#c1","rv-008#s3#c1"],
+      "expect_supported": false,
+      "why": "将其中一种原因放大为主要原因。"
+    }
+  ]
+}
