@@ -1,7 +1,12 @@
-# 运行依赖（实测可用版本见下方注释，2026-12-06 验证）
+# 运行依赖（实测可用版本见下方注释）
 openai>=1.60                  # 实测 3.60.0
 numpy>=1.26                   # 实测 2.5.5
 sentence-transformers>=3.0    # 实测 6.3.0（会拉 transformers 5.26.0 / torch 2.15.0+cpu）
+langgraph>=1.0                # 实测 1.2.25（连带 langchain-core 1.9.2 / langgraph-checkpoint 4.3.2）
 
 # torch 必须装 CPU 版，否则 pip 默认拉 CUDA 版（2GB+），本机无 NVIDIA GPU 用不上：
 #   pip install torch --index-url https://download.pytorch.org/whl/cpu
+#
+# langgraph 依赖说明：只装 langgraph 不装完整 langchain —— 本项目不用 Chain/Retriever 抽象，
+# 检索是手写的（需求冻结 §1）。langgraph 会连带装 langchain-core（消息类型与 Runnable 约定），
+# 这是它跑起来的硬依赖，不是我们选了 langchain。

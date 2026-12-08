@@ -16,6 +16,8 @@ dist/
 # 运行产物：轨迹保留但默认不提交，需要展示时手动 git add -f
 runs/*.jsonl
 !runs/.gitkeep
+# 探针产物（probe_*.json）同样是运行产物，结论已写进 docs/实测记录.md
+runs/probe-*.json
 
 # IDE
 .idea/
