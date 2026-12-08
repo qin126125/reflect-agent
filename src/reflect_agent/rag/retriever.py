@@ -246,7 +246,7 @@ def format_for_tool(result: SearchResult) -> str:
         )
 
     return (
-        f"检索结果：以下 {len(result.hits)} 条片段可作为依据，引用时请使用方括号中的 chunk_id。\n"
+        f"检索结果：以下 {len(result.evidence)} 条片段可作为依据，引用时请使用方括号中的 chunk_id。\n"
         f"注意：只允许陈述这些片段里写明的内容；片段没写的（时间、数量、公司、结论）一律不许补。\n\n"
         + _format_hits(result.evidence)
     )
