@@ -189,14 +189,33 @@ _SELFCHECK_CASES = [
 _DELIVERABLE = {"rv-002#s2#c1", "rv-006#s3#c1"}
 _ALL_HITS = {"rv-002#s2#c1", "rv-006#s3#c1", "rv-008#s1#c1"}
 
+# parse_support 的判别顺序坑：`not_supported` 里同时含子串 `supported`，
+# 先判"支持"会把否定判成肯定。这组用例里三条专门钓这个。
+_PARSE_CASES = [
+    ("supported", True, "标准肯定"),
+    ("not_supported", False, "否定含 supported 子串，必须先判否定"),
+    ("Supernot_supported", False, "同上，否定嵌在长串里"),
+    ("不支持", False, "中文否定含「支持」子串"),
+    ("支持", True, "中文肯定"),
+    ("not supported", False, "空格写法"),
+    ("Supported.", True, "尾随标点"),
+    ("我看了一下，是 supported", True, "自然语言包裹"),
+    ("看不出来", None, "无法解析必须是 None，不许当 True"),
+]
+
 
 def selfcheck(verbose: bool = False) -> tuple[bool, list[str]]:
     """故障注入自检：喂已知必败的输入，看闸门是否判负。
 
     跑绿只证明没冤枉真实案例；`return True` 的空函数也能全绿。
     必须喂已知错误验证断言会抓 —— 这是 12-07 `.get()` 坑的教训。
+
+    覆盖两块：
+      一档 extract_citations —— 8 组，其中 7 组必败
+      解析 parse_support    —— 9 组，其中 4 组是"该判负"的
     """
     failures: list[str] = []
+
     for name, answer, expect_ok, note in _SELFCHECK_CASES:
         got = extract_citations(answer, _DELIVERABLE, _ALL_HITS)
         if got.ok != expect_ok:
@@ -206,6 +225,14 @@ def selfcheck(verbose: bool = False) -> tuple[bool, list[str]]:
             )
         elif verbose:
             print(f"  [ok] {name:<10} ok={got.ok}  {note}")
+
+    for raw, expect, note in _PARSE_CASES:
+        got_val = parse_support(raw)
+        if got_val is not expect:
+            failures.append(f"parse_support({raw!r})：期望 {expect}，实际 {got_val}（{note}）")
+        elif verbose:
+            print(f"  [ok] parse {raw!r:<24} -> {got_val}  {note}")
+
     return (not failures), failures
 
 
