@@ -49,13 +49,15 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
 
     checks: list[tuple[str, list[str], str]] = [
-        ("1/6 骨架自检", [PY, "tests/selfcheck_skeleton.py"],
+        ("1/7 骨架自检", [PY, "tests/selfcheck_skeleton.py"],
          "假模型零 token。验 store schema、参数校验、异常分支。"),
-        ("2/6 工具层自检", [PY, "tests/selfcheck_tools.py"],
+        ("2/7 工具层自检", [PY, "tests/selfcheck_tools.py"],
          "search_knowledge 的边界：注册、契约、空 query、非字符串、无路径参数。零 token。"),
-        ("3/6 评测器故障注入", [PY, "tests/selfcheck_eval_judge.py"],
+        ("3/7 cmd_ask 接线自检", [PY, "tests/selfcheck_ask_wiring.py"],
+         "假模型 + 假检索：验工具真被 dispatch、轨迹只写五类事件、截断返回非 0。零 token。"),
+        ("4/7 评测器故障注入", [PY, "tests/selfcheck_eval_judge.py"],
          "喂已知错误答案，验 judge 会判负而不是空转。"),
-        ("4/6 引用闸门自检", [PY, "-c",
+        ("5/7 引用闸门自检", [PY, "-c",
           "import sys;sys.path.insert(0,'src');"
           "from reflect_agent.verify import selfcheck;"
           "ok,f= selfcheck(verbose=True);"
@@ -63,16 +65,16 @@ def main(argv: list[str] | None = None) -> int:
           "[print(' -',x) for x in f];"
           "sys.exit(0 if ok else 1)"],
          "8 组输入，6 组已知必败。这组挂了说明闸门在放行假引用。"),
-        ("5/6 LangGraph API 探针", [PY, "tests/probe_langgraph_api.py"],
+        ("6/7 LangGraph API 探针", [PY, "tests/probe_langgraph_api.py"],
          "教材按 0.2 写，本机 1.2.25。验条件边循环、interrupt、recursion_limit 行为。"),
     ]
     if not args.fast:
         checks.append((
-            "6/6 A 类固定案例", [PY, "-m", "reflect_agent", "eval", "--category", "A"],
+            "7/7 A 类固定案例", [PY, "-m", "reflect_agent", "eval", "--category", "A"],
             "6 条冻结案例。约 30s，首次要加载 embedding（CPU，16s）。",
         ))
     else:
-        print("\n[fast] 已跳过 6/6 A 类固定案例\n")
+        print("\n[fast] 已跳过 7/7 A 类固定案例\n")
 
     results = [_run(name, argv_, note) for name, argv_, note in checks]
 

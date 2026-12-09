@@ -22,6 +22,9 @@ MODELS_DIR = PROJECT_ROOT / ".models"          # embedding 缓存，不入库
 
 # ---------- 模型 ----------
 MODEL = os.environ.get("REFLECT_MODEL", "deepseek-chat")
+# DeepSeek 走 OpenAI SDK 兼容接口。base_url 只在这里写一次：
+# 散在 cli / 节点 / 评测脚本里各写一份，换供应商时必然漏一处。
+API_BASE = os.environ.get("REFLECT_API_BASE", "https://api.deepseek.com")
 EMBEDDING_MODEL = os.environ.get("REFLECT_EMBEDDING", "BAAI/bge-small-zh-v1.5")
 
 # 国内直连 huggingface.co 不通（2026-12-06 实测 SSL 握手失败），必须走镜像。

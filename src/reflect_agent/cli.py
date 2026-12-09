@@ -15,7 +15,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from .config import DATA_DIR, MAX_STEPS, MODEL, REVIEWS_DIR
+from .config import API_BASE, DATA_DIR, MAX_STEPS, MODEL, REVIEWS_DIR
 from .store.actions_store import StoreError, load_actions
 
 
@@ -27,12 +27,95 @@ def _todo(what: str, when: str) -> int:
 
 
 # ---------------------------------------------------------------- ask
+# 回答口径只有一份：铁律 1~4 直接取自 `graph.nodes.ANSWER_SYSTEM`
+# （图引擎也用它）。这里只补一段「怎么用工具」——
+# 图引擎的检索是节点、必发生；手写循环里检索是模型自己决定的，不写清就不一定会调。
+def ask_system() -> str:
+    from .graph.nodes import ANSWER_SYSTEM
+
+    return (
+        "回答任何涉及历史经历、过往决定、投递或学习过程的问题前，"
+        "必须先调用 search_knowledge 检索个人复盘记录；不得先凭记忆作答。\n\n"
+        + ANSWER_SYSTEM
+    )
+
+
+def _make_client():
+    """真实客户端只在这里创建。抽成函数是为了让自检能替换成假模型。
+
+    成本纪律（冻结 §5）：主循环与异常分支必须能用假模型跑，
+    任何在函数内部硬连 SDK 的写法都会把这条路堵死。
+
+    `api_key` 必须显式传：`require_api_key()` 读的是 `DEEPSEEK_API_KEY`，
+    而 `OpenAI()` 只会去找 `OPENAI_API_KEY` —— 只传 base_url 不传 key，
+    真实调用会直接抛 `OpenAIError: Missing credentials`（2026-12-09 实测踩到）。
+    """
+    from .config import require_api_key
+
+    key = require_api_key()
+    from openai import OpenAI
+
+    return OpenAI(api_key=key, base_url=API_BASE)
+
+
 def cmd_ask(args) -> int:
-    """链路 A：有来源的历史问答（12-08 交付）。"""
+    """链路 A：有来源的历史问答（手写 ReAct 循环 + search_knowledge 工具）。"""
     if not args.question.strip():
         print("错误：问题不能为空", file=sys.stderr)
         return 2
-    return _todo(f"有来源问答：{args.question!r}", "2026-12-08")
+
+    from .agent import Agent
+    from .tools import build_registry
+    from .trace import Trace
+
+    try:
+        client = _make_client()
+    except RuntimeError as e:        # 缺 Key
+        print(f"错误：{e}", file=sys.stderr)
+        return 2
+
+    registry = build_registry()
+    steps = {"model": 0}
+
+    with Trace("ask", args.question) as trace:
+        def hook(kind: str, payload: dict) -> None:
+            # 冻结 §2.4 只认五种事件；Agent 的 step_start / answered 属于内部进度，
+            # 不写进轨迹（多一种事件类型，评测脚本按类型断言的假设就破了）。
+            if kind == "model_call":
+                steps["model"] += 1
+                trace.write("model_call", payload)
+            elif kind == "tool_call":
+                trace.write("tool_call", payload)
+
+        agent = Agent(
+            system=ask_system(),
+            registry=registry,
+            model=args.model,
+            max_steps=args.max_steps,
+            client=client,
+            on_event=hook,
+        )
+
+        answer = agent.run(args.question)
+        trace.write("final", {
+            "answer": answer,
+            "steps": steps["model"],
+            "total_tokens": agent.total_tokens,
+            "stop_reason": agent.stop_reason,
+        })
+
+    print(answer or "（模型没有返回内容）")
+    print()
+    print(f"[停止原因] {agent.stop_reason}｜模型调用 {steps['model']} 次"
+          f"｜token {agent.total_tokens}")
+    print(f"[轨迹] {trace.path}")
+    if agent.stop_reason != "answered":
+        print("  max_steps 与 error 都是失败态：'没报错'不等于'任务成功'。")
+    print("[注意] 本路径未接后置引用校验（一档闸门在 graph/verify 链路，尚未接线）："
+          "答案里的 [chunk_id] 未做存在性与支持性判定。")
+
+    # 未交付一律非 0：脚本里 && 串联时不能把截断/异常当成功
+    return 0 if agent.stop_reason == "answered" else 1
 
 
 # -------------------------------------------------------------- review
